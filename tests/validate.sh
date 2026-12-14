@@ -59,7 +59,9 @@ grep -F -- '*-home-backup-*.tgz' .gitignore >/dev/null
 grep -F -- 'google-cloud-cli' docker/Dockerfile.kirocrew >/dev/null
 grep -F -- 'google-cloud-cli-gke-gcloud-auth-plugin' docker/Dockerfile.kirocrew >/dev/null
 grep -F -- 'kubectl' docker/Dockerfile.kirocrew >/dev/null
-grep -F -- 'openssh-client' docker/Dockerfile.kirocrew >/dev/null
+grep -F -- 'openssh-clients' docker/Dockerfile.kirocrew >/dev/null
+test -f docs/en/decisions/ADR-015-amazon-linux-runtime.md
+test -f docs/es/decisions/ADR-015-amazon-linux-runtime.md
 grep -F -- 'kiro_crew/sandbox_tiers.py' docker/Dockerfile.kirocrew >/dev/null
 grep -F -- 'Expected {expected} gcloud sandbox entries' docker/Dockerfile.kirocrew >/dev/null
 grep -F -- 'KIROCREW_SOURCE_PROVIDER_TIMEOUT_SECS' docker/Dockerfile.kirocrew >/dev/null
