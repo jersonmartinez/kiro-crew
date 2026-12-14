@@ -508,7 +508,7 @@ First make the backup described above. Remove or restore the volume only after c
 
 ### Chromium / Playwright
 
-The image installs `ffmpeg`, `libreoffice` (including Impress and Draw), Chromium runtime libraries, and `@playwright/cli` 0.1.18 for both agents. The `node-cli` sidecar downloads Chromium into the persistent `playwright-browsers` volume, and each instance registers skills at `/home/kirocrew/.agents/skills/playwright-cli`.
+The image installs Chromium runtime libraries and `@playwright/cli` 0.1.18 for both agents. The Amazon Linux 2023 upstream image does not package LibreOffice or a full FFmpeg CLI; KiroCrew can fetch its pinned audio decoder for local transcription when that feature is configured, but general-purpose `ffmpeg` and `soffice` commands are not included. The `node-cli` sidecar downloads Chromium into the persistent `playwright-browsers` volume, and each instance registers skills at `/home/kirocrew/.agents/skills/playwright-cli`.
 
 The wrapper selects Chromium automatically when running `playwright-cli open`; you can also specify it explicitly:
 
@@ -519,12 +519,7 @@ docker compose exec kiro-b playwright-cli open http://host.docker.internal:3000 
 
 `SYS_ADMIN` is included because the Chromium sandbox requires it. If browser mode fails, check that no external configuration removed the capability and consult the KiroCrew logs.
 
-For PPTX Maker, LibreOffice runs headless inside both containers to generate thumbnails and PDF previews:
-
-```bash
-docker compose exec kiro-a libreoffice --headless --version
-docker compose exec kiro-b libreoffice --headless --version
-```
+PPTX thumbnails and PDF previews that require LibreOffice are unavailable in this runtime until KiroCrew supports a maintained LibreOffice package on Amazon Linux 2023. Do not install it interactively inside the containers; persistent support must be added deliberately to the shared image.
 
 ## Structure
 

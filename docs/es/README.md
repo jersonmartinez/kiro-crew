@@ -557,7 +557,7 @@ Realiza primero el backup descrito arriba. Elimina o restaura el volumen únicam
 
 ### Chromium / Playwright
 
-La imagen instala `ffmpeg`, `libreoffice` (incluidos Impress y Draw), las bibliotecas de ejecución de Chromium y `@playwright/cli` 0.1.18 para ambos agentes. El sidecar `node-cli` descarga Chromium en el volumen persistente `playwright-browsers` y cada instancia registra las skills en `/home/kirocrew/.agents/skills/playwright-cli`.
+La imagen instala las bibliotecas de ejecución de Chromium y `@playwright/cli` 0.1.18 para ambos agentes. La imagen upstream de Amazon Linux 2023 no empaqueta LibreOffice ni un CLI completo de FFmpeg; KiroCrew puede descargar su decodificador de audio fijado para transcripción local cuando esa función esté configurada, pero no incluye comandos de propósito general `ffmpeg` ni `soffice`. El sidecar `node-cli` descarga Chromium en el volumen persistente `playwright-browsers` y cada instancia registra las skills en `/home/kirocrew/.agents/skills/playwright-cli`.
 
 El wrapper selecciona Chromium automáticamente cuando se ejecuta `playwright-cli open`; también puedes indicarlo explícitamente:
 
@@ -568,12 +568,7 @@ docker compose exec kiro-b playwright-cli open http://host.docker.internal:3000 
 
 `SYS_ADMIN` está incluido porque el sandbox de Chromium lo requiere. Si el browser mode falla, revisa que ninguna configuración externa haya eliminado la capability y consulta los logs de KiroCrew.
 
-Para PPTX Maker, LibreOffice se ejecuta en modo headless dentro de ambos contenedores para generar miniaturas y previsualizaciones PDF:
-
-```bash
-docker compose exec kiro-a libreoffice --headless --version
-docker compose exec kiro-b libreoffice --headless --version
-```
+Las miniaturas PPTX y previsualizaciones PDF que requieren LibreOffice no están disponibles en este runtime hasta que KiroCrew soporte un paquete mantenido de LibreOffice en Amazon Linux 2023. No lo instales interactivamente dentro de los contenedores; el soporte persistente debe añadirse deliberadamente a la imagen compartida.
 
 ## Estructura
 
