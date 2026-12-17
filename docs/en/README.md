@@ -15,6 +15,7 @@ The configuration contains no environment-specific paths or project names. The d
 - Docker CLI and the Compose plugin injected through the `docker-bin` volume.
 - Node.js CLI injected through the `node-bin` volume.
 - GitHub CLI injected through the `gh-bin` volume.
+- AWS CLI v2, Google Cloud CLI, kubectl, and the GKE auth plugin installed in the runtime image.
 - Docker CLI also available in interactive/login shells through `/etc/profile.d`.
 - Two isolated instances: `kiro-a` and `kiro-b`.
 - Separate persistent state in the `kiro-a-home` and `kiro-b-home` volumes.
@@ -49,6 +50,41 @@ docker compose exec kiro-b gcloud config set project PROJECT_ID
 ```
 
 Credentials are not included in the image, repository, or `.env.example`; they persist only in the instance's local volume. This exception enables GCP access from the agent and therefore must be used only with accounts and the minimum necessary permissions.
+
+## AWS authentication inside ACP
+
+The runtime image includes AWS CLI v2. AWS configuration is split by sensitivity as described in [ADR-016](decisions/ADR-016-aws-cli-shared-config-instance-credentials.md) and documented in [`../../cloud-providers/aws/README.md`](../../cloud-providers/aws/README.md):
+
+- `cloud-providers/aws/.aws/config.example` is the tracked non-secret template.
+- `make aws-init` creates the ignored local `cloud-providers/aws/.aws/config` used by both instances.
+- `AWS_CONFIG_FILE` points to that shared non-secret config.
+- `AWS_SHARED_CREDENTIALS_FILE` points to `/home/kirocrew/.aws/credentials`, so access keys remain in the selected instance's persistent volume.
+- SSO token caches also remain under the selected instance's home volume.
+
+Bootstrap and authenticate with Make:
+
+```bash
+make aws-init
+make aws-configure INSTANCE=kiro-a
+make aws-test INSTANCE=kiro-a
+```
+
+The same targets work through the Dockerized Make helper, so Make does not need to be installed on the host:
+
+```bash
+docker compose --profile tools run --rm make aws-init
+docker compose --profile tools run --rm make aws-configure INSTANCE=kiro-a
+docker compose --profile tools run --rm make aws-test INSTANCE=kiro-a
+```
+
+For multiple AWS accounts, use named profiles:
+
+```bash
+make aws-configure INSTANCE=kiro-a AWS_PROFILE=example-readonly
+make aws-test INSTANCE=kiro-a AWS_PROFILE=example-readonly
+```
+
+For IAM Identity Center, adapt the SSO example in the ignored config file and run `make aws-sso-login INSTANCE=kiro-a AWS_PROFILE=example-sso`. Real credentials and SSO cache data must never be committed. If `KIROCREW_SANDBOX_MIN_LEVEL=strict` is enabled, agent subprocesses intentionally cannot read `/home/kirocrew/.aws`.
 
 ## Prerequisites
 
@@ -170,6 +206,10 @@ If you run `docker compose` from PowerShell with a `/mnt/c/...` path, Docker Des
 | `make node-test` | Verifies Node.js and npm inside KiroCrew. |
 | `make gh-test` | Verifies GitHub CLI and its authentication status. |
 | `make gcloud-test` | Verifies Google Cloud CLI, accounts, and active configuration. |
+| `make aws-init` | Creates the local ignored AWS CLI config from the tracked template. |
+| `make aws-configure` | Runs interactive AWS CLI credential configuration for an instance/profile. |
+| `make aws-sso-login` | Starts an IAM Identity Center login for an instance/profile. |
+| `make aws-test` | Verifies AWS CLI, active config, and STS caller identity. |
 | `make kubectl-test` | Verifies kubectl and the authentication plugin for GKE. |
 | `make kiro-login-a` | Starts interactive Kiro CLI login for Kiro A. |
 | `make kiro-login-b` | Starts interactive Kiro CLI login for Kiro B. |
@@ -193,6 +233,9 @@ docker compose run --rm make update
 docker compose run --rm make docker-test
 docker compose run --rm make node-test
 docker compose run --rm make gh-test
+docker compose run --rm make aws-init
+docker compose run --rm make aws-configure INSTANCE=kiro-a
+docker compose run --rm make aws-test INSTANCE=kiro-a
 docker compose run --rm make kiro-login-a
 # Repeat for the second account:
 docker compose run --rm make kiro-login-b

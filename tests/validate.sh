@@ -60,6 +60,8 @@ grep -F -- 'google-cloud-cli' docker/Dockerfile.kirocrew >/dev/null
 grep -F -- 'google-cloud-cli-gke-gcloud-auth-plugin' docker/Dockerfile.kirocrew >/dev/null
 grep -F -- 'kubectl' docker/Dockerfile.kirocrew >/dev/null
 grep -F -- 'openssh-clients' docker/Dockerfile.kirocrew >/dev/null
+grep -F -- 'awscli-2' docker/Dockerfile.kirocrew >/dev/null
+grep -F -- 'aws --version' docker/Dockerfile.kirocrew >/dev/null
 test -f docs/en/decisions/ADR-015-amazon-linux-runtime.md
 test -f docs/es/decisions/ADR-015-amazon-linux-runtime.md
 grep -F -- 'kiro_crew/sandbox_tiers.py' docker/Dockerfile.kirocrew >/dev/null
@@ -70,6 +72,43 @@ grep -F -- 'KIROCREW_SOURCE_PROVIDER_TIMEOUT_SECS' compose/kiro-b.yml >/dev/null
 grep -F -- 'compose/shared.yml' docker-compose.yml >/dev/null
 grep -F -- 'CLOUDSDK_CONFIG: /home/kirocrew/.config/gcloud' compose/kiro-a.yml >/dev/null
 grep -F -- 'CLOUDSDK_CONFIG: /home/kirocrew/.config/gcloud' compose/kiro-b.yml >/dev/null
+
+# AWS cloud-provider layout: only templates are tracked; generated config,
+# credentials, and caches stay out of Git and Docker build contexts.
+test -f cloud-providers/README.md
+test -f cloud-providers/README.es.md
+test -f cloud-providers/aws/README.md
+test -f cloud-providers/aws/README.es.md
+test -f cloud-providers/aws/.aws/config.example
+test -f cloud-providers/aws/.aws/credentials.example
+test -f docs/en/decisions/ADR-016-aws-cli-shared-config-instance-credentials.md
+test -f docs/es/decisions/ADR-016-aws-cli-shared-config-instance-credentials.md
+grep -F -- 'cloud-providers/aws/.aws/*' .gitignore >/dev/null
+grep -F -- 'cloud-providers/aws/.aws/*' .dockerignore >/dev/null
+git check-ignore -q cloud-providers/aws/.aws/config
+git check-ignore -q cloud-providers/aws/.aws/credentials
+if git check-ignore -q cloud-providers/aws/.aws/config.example; then
+  echo "AWS config.example must remain tracked" >&2
+  exit 1
+fi
+if git check-ignore -q cloud-providers/aws/.aws/credentials.example; then
+  echo "AWS credentials.example must remain tracked" >&2
+  exit 1
+fi
+for file in compose/kiro-a.yml compose/kiro-b.yml; do
+  grep -F -- 'AWS_CONFIG_FILE: /opt/cloud-providers/aws/.aws/config' "$file" >/dev/null
+  grep -F -- 'AWS_SHARED_CREDENTIALS_FILE: /home/kirocrew/.aws/credentials' "$file" >/dev/null
+  grep -F -- './cloud-providers/aws/.aws:/opt/cloud-providers/aws/.aws' "$file" >/dev/null
+done
+grep -E '^\.PHONY:.*[[:space:]]aws-init([[:space:]]|$)' Makefile >/dev/null
+grep -E '^\.PHONY:.*[[:space:]]aws-configure([[:space:]]|$)' Makefile >/dev/null
+grep -E '^\.PHONY:.*[[:space:]]aws-sso-login([[:space:]]|$)' Makefile >/dev/null
+grep -E '^\.PHONY:.*[[:space:]]aws-test([[:space:]]|$)' Makefile >/dev/null
+make -n aws-init | grep -F -- 'config.example' >/dev/null
+make -n aws-configure | grep -F -- 'aws configure' >/dev/null
+make -n aws-sso-login | grep -F -- 'aws sso login' >/dev/null
+make -n aws-test | grep -F -- 'aws sts get-caller-identity' >/dev/null
+
 grep -F -- 'agent.subagent_cwd_allowed_roots' scripts/runtime/configure-instance.sh >/dev/null
 grep -F -- '/home/kirocrew/projects' scripts/runtime/configure-instance.sh >/dev/null
 

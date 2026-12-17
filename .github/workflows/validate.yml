@@ -32,13 +32,15 @@ jobs:
           max=4000000000
           echo "Runtime image size: ${size} bytes; budget: ${max} bytes"
           test "$size" -le "$max"
-      - name: Verify GCP and GKE CLI tools
+      - name: Verify cloud CLI tools
         run: |
           docker run --rm --entrypoint /bin/sh kirocrew-local:latest -ec '
             set -eu
+            command -v aws >/dev/null
             command -v gcloud >/dev/null
             command -v kubectl >/dev/null
             command -v gke-gcloud-auth-plugin >/dev/null
+            aws --version >/dev/null
             gcloud --version >/dev/null
             kubectl version --client >/dev/null
             gke-gcloud-auth-plugin --version >/dev/null

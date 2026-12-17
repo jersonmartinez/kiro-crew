@@ -53,6 +53,8 @@ services:
       KIROCREW_HOME: /home/kirocrew/.kiro/crew
       PLAYWRIGHT_BROWSERS_PATH: /opt/playwright-browsers
       CLOUDSDK_CONFIG: /home/kirocrew/.config/gcloud
+      AWS_CONFIG_FILE: /opt/cloud-providers/aws/.aws/config
+      AWS_SHARED_CREDENTIALS_FILE: /home/kirocrew/.aws/credentials
       TZ: ${TZ}
       PATH: /opt/docker-cli:/opt/node-cli/bin:/opt/gh-cli:/home/kirocrew/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
       NODE_PATH: /opt/node-cli/lib/node_modules
@@ -74,6 +76,7 @@ services:
       - gh-bin:/opt/gh-cli:ro
       - /var/run/docker.sock:/var/run/docker.sock
       - ${PROJECTS_BASE}:/home/kirocrew/projects
+      - ./cloud-providers/aws/.aws:/opt/cloud-providers/aws/.aws
     cap_add:
       - SYS_ADMIN
     security_opt:

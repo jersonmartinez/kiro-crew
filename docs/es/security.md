@@ -28,6 +28,12 @@ El socket Docker equivale en la práctica a acceso administrativo sobre el Engin
 
 Los backups de los volúmenes contienen estado persistente y pueden contener credenciales. No los publiques ni los añadas al repositorio.
 
+## Credenciales de proveedores cloud
+
+Las credenciales GCP permanecen en el volumen home persistente de cada instancia. AWS usa una estructura separada definida en ADR-016: el archivo `cloud-providers/aws/.aws/config` del repositorio es solo para configuración CLI no secreta, mientras que access keys, session tokens y caché SSO viven bajo `/home/kirocrew/.aws` dentro del volumen de la instancia seleccionada.
+
+No coloques credenciales AWS reales en `cloud-providers/`, aunque los archivos generados allí estén ignorados. Usa políticas IAM de mínimo privilegio y prefiere credenciales de corta duración de IAM Identity Center. Cuando `KIROCREW_SANDBOX_MIN_LEVEL=strict` está habilitado, los subprocesos de agente pierden acceso a `/home/kirocrew/.aws` intencionalmente.
+
 ## Revisión antes de ampliar permisos
 
 Antes de añadir puertos, montajes, capabilities, tokens o integraciones externas, actualiza un ADR y añade una prueba que demuestre el límite esperado. La validación estática no sustituye una prueba de runtime en Docker Desktop/WSL2.
