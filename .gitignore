@@ -18,3 +18,8 @@ docker-compose.override.yml
 
 # Local service-account inventories may contain sensitive metadata
 *ServiceAccounts*.xlsx
+
+# Generated AWS CLI configuration, credentials, and caches; keep only templates
+cloud-providers/aws/.aws/*
+!cloud-providers/aws/.aws/config.example
+!cloud-providers/aws/.aws/credentials.example

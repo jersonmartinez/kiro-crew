@@ -2,3 +2,6 @@
 .env
 projects/*
 *.log
+cloud-providers/aws/.aws/*
+!cloud-providers/aws/.aws/config.example
+!cloud-providers/aws/.aws/credentials.example

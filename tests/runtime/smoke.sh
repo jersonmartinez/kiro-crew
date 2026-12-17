@@ -30,11 +30,13 @@ docker compose --env-file "$ENV_FILE" exec -T kiro-a sh -ec '
   command -v docker >/dev/null
   command -v node >/dev/null
   command -v gh >/dev/null
+  command -v aws >/dev/null
   command -v gcloud >/dev/null
   command -v ssh >/dev/null
   docker ps >/dev/null
   node --version >/dev/null
   gh --version >/dev/null
+  aws --version >/dev/null
   gcloud compute ssh --help >/dev/null
   ssh -V 2>&1 >/dev/null
 '

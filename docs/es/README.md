@@ -15,6 +15,7 @@ La configuración no contiene rutas ni nombres de proyectos específicos de ning
 - Docker CLI y el plugin Compose inyectados mediante el volumen `docker-bin`.
 - Node.js CLI inyectado mediante el volumen `node-bin`.
 - GitHub CLI inyectado mediante el volumen `gh-bin`.
+- AWS CLI v2, Google Cloud CLI, kubectl y el plugin de autenticación GKE instalados en la imagen runtime.
 - Docker CLI disponible también en shells interactivos/login mediante `/etc/profile.d`.
 - Dos instancias aisladas: `kiro-a` y `kiro-b`.
 - Estado persistente separado en los volúmenes `kiro-a-home` y `kiro-b-home`.
@@ -49,6 +50,41 @@ docker compose exec kiro-b gcloud config set project PROJECT_ID
 ```
 
 Las credenciales no se incluyen en la imagen, el repositorio ni los archivos `.env.example`; solo persisten en el volumen local de la instancia. Esta excepción permite acceso GCP desde el agente y, por ello, debe usarse únicamente con cuentas y permisos mínimos necesarios.
+
+## Autenticación AWS dentro de ACP
+
+La imagen runtime incluye AWS CLI v2. La configuración AWS se separa según sensibilidad como describe [ADR-016](decisions/ADR-016-aws-cli-shared-config-instance-credentials.md) y se documenta en [`../../cloud-providers/aws/README.es.md`](../../cloud-providers/aws/README.es.md):
+
+- `cloud-providers/aws/.aws/config.example` es la plantilla versionada no secreta.
+- `make aws-init` crea el archivo local ignorado `cloud-providers/aws/.aws/config` usado por ambas instancias.
+- `AWS_CONFIG_FILE` apunta a esa configuración compartida no secreta.
+- `AWS_SHARED_CREDENTIALS_FILE` apunta a `/home/kirocrew/.aws/credentials`, de modo que las access keys permanecen en el volumen persistente de la instancia seleccionada.
+- Las cachés de tokens SSO también permanecen bajo el home de la instancia seleccionada.
+
+Inicializa y autentica con Make:
+
+```bash
+make aws-init
+make aws-configure INSTANCE=kiro-a
+make aws-test INSTANCE=kiro-a
+```
+
+Los mismos targets funcionan mediante el helper Make dockerizado, por lo que Make no necesita estar instalado en el host:
+
+```bash
+docker compose --profile tools run --rm make aws-init
+docker compose --profile tools run --rm make aws-configure INSTANCE=kiro-a
+docker compose --profile tools run --rm make aws-test INSTANCE=kiro-a
+```
+
+Para múltiples cuentas AWS, usa perfiles nombrados:
+
+```bash
+make aws-configure INSTANCE=kiro-a AWS_PROFILE=example-readonly
+make aws-test INSTANCE=kiro-a AWS_PROFILE=example-readonly
+```
+
+Para IAM Identity Center, adapta el ejemplo SSO en el archivo config ignorado y ejecuta `make aws-sso-login INSTANCE=kiro-a AWS_PROFILE=example-sso`. Las credenciales reales y la caché SSO nunca deben agregarse a Git. Si `KIROCREW_SANDBOX_MIN_LEVEL=strict` está habilitado, los subprocesos de agente intencionalmente no pueden leer `/home/kirocrew/.aws`.
 
 ## Prerrequisitos
 
@@ -175,6 +211,10 @@ Si ejecutas `docker compose` desde PowerShell con una ruta `/mnt/c/...`, Docker 
 | `make node-test` | Verifica Node.js y npm dentro de KiroCrew. |
 | `make gh-test` | Verifica GitHub CLI y su estado de autenticación. |
 | `make gcloud-test` | Verifica Google Cloud CLI, cuentas y configuración activa. |
+| `make aws-init` | Crea la configuración local ignorada de AWS CLI desde la plantilla versionada. |
+| `make aws-configure` | Ejecuta la configuración interactiva de credenciales AWS CLI para una instancia/perfil. |
+| `make aws-sso-login` | Inicia un login de IAM Identity Center para una instancia/perfil. |
+| `make aws-test` | Verifica AWS CLI, configuración activa e identidad STS. |
 | `make kubectl-test` | Verifica kubectl y el plugin de autenticación para GKE. |
 | `make kiro-login-a` | Inicia el login interactivo de Kiro CLI para Kiro A. |
 | `make kiro-login-b` | Inicia el login interactivo de Kiro CLI para Kiro B. |
@@ -198,6 +238,9 @@ docker compose run --rm make update
 docker compose run --rm make docker-test
 docker compose run --rm make node-test
 docker compose run --rm make gh-test
+docker compose run --rm make aws-init
+docker compose run --rm make aws-configure INSTANCE=kiro-a
+docker compose run --rm make aws-test INSTANCE=kiro-a
 docker compose run --rm make kiro-login-a
 # Repite para la segunda cuenta:
 docker compose run --rm make kiro-login-b

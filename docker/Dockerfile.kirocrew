@@ -25,9 +25,11 @@ RUN dnf install -y --setopt=install_weak_deps=False \
         'gpgkey=https://packages.cloud.google.com/yum/doc/rpm-package-key.gpg' \
         > /etc/yum.repos.d/google-cloud-sdk.repo \
     && dnf install -y --setopt=install_weak_deps=False \
+        awscli-2 \
         google-cloud-cli \
         google-cloud-cli-gke-gcloud-auth-plugin \
         kubectl \
+    && aws --version \
     && gcloud --version \
     && kubectl version --client \
     && gke-gcloud-auth-plugin --version \

@@ -10,7 +10,7 @@
 
 ![KiroCrew runtime architecture](docs/assets/kirocrew-architecture.svg)
 
-Local bootstrap for running [KiroCrew](https://github.com/kirodotdev/kirocrew) with Docker and two isolated agent instances. It provides persistent agent state, Docker/Node/GitHub/Google Cloud tooling, configurable project mounts, and dashboards bound to localhost.
+Local bootstrap for running [KiroCrew](https://github.com/kirodotdev/kirocrew) with Docker and two isolated agent instances. It provides persistent agent state, Docker/Node/GitHub/Google Cloud/AWS tooling, configurable project mounts, and dashboards bound to localhost.
 
 ## Documentation
 
@@ -123,6 +123,9 @@ Use `http://localhost:5476` for Kiro A and `http://localhost:5477` for Kiro B.
 | `make masks` | Regenerate masks for slow host mounts. |
 | `make backup` | Back up persistent agent volumes. |
 | `make ssh-test` | Verify OpenSSH and `gcloud compute ssh`. |
+| `make aws-init` | Initialize the local non-secret AWS CLI config template. |
+| `make aws-configure` / `make aws-sso-login` | Configure AWS credentials or IAM Identity Center per instance/profile. |
+| `make aws-test` | Verify AWS CLI configuration and STS authentication. |
 | `make rtk-init` | Reapply project-level RTK instructions for agents. |
 | `make down` | Stop and remove this Compose stack. |
 
@@ -155,7 +158,7 @@ The root `docker-compose.yml` includes the modular definitions in `compose/`. Th
 
 This project is intended for local development, not as a public multi-user service. The agents mount the host Docker socket, have write access to projects, and use `SYS_ADMIN`, `seccomp:unconfined`, and `apparmor:unconfined` for nested sandbox compatibility. Do not expose the dashboards to the Internet.
 
-GCP, GitHub, and Kiro credentials must remain in ignored `.env` files or persistent instance volumes. Never commit them, embed them in images, copy them into documentation, or include them in generated artifacts. Review [ADR-012](docs/en/decisions/ADR-012-gcloud-access-from-acp.md) before enabling ACP access to GCP credentials.
+GCP, AWS, GitHub, and Kiro credentials must remain in ignored `.env` files or persistent instance volumes. Never commit them, embed them in images, copy them into documentation, or include them in generated artifacts. Review [ADR-012](docs/en/decisions/ADR-012-gcloud-access-from-acp.md) before enabling ACP access to GCP credentials and [ADR-016](docs/en/decisions/ADR-016-aws-cli-shared-config-instance-credentials.md) for the AWS shared-config/instance-credentials split.
 
 ## Repository structure
 
@@ -169,6 +172,8 @@ GCP, GitHub, and Kiro credentials must remain in ignored `.env` files or persist
 ├── docker/                        # Local images
 │   ├── Dockerfile.kirocrew
 │   └── Dockerfile.make
+├── cloud-providers/               # Cloud provider templates and guides
+│   └── aws/.aws/                  # AWS CLI config/credentials examples
 ├── Makefile                       # Repeatable operations
 ├── scripts/                       # Executable helpers
 │   ├── project/add-project.sh

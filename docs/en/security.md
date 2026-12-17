@@ -28,6 +28,12 @@ The Docker socket is effectively administrative access to the host Engine. Do no
 
 Backups of volumes contain persistent state and may contain credentials. Do not publish them or add them to the repository.
 
+## Cloud provider credentials
+
+GCP credentials remain in each instance's persistent home volume. AWS uses a split layout defined in ADR-016: the repository-local `cloud-providers/aws/.aws/config` is only for non-secret CLI configuration, while access keys, session tokens, and SSO cache data live under `/home/kirocrew/.aws` inside the selected instance volume.
+
+Do not place real AWS credentials in `cloud-providers/`, even though generated files there are ignored. Use least-privilege IAM policies and prefer short-lived IAM Identity Center credentials. When `KIROCREW_SANDBOX_MIN_LEVEL=strict` is enabled, agent subprocesses intentionally lose access to `/home/kirocrew/.aws`.
+
 ## Review before expanding permissions
 
 Before adding ports, mounts, capabilities, tokens, or external integrations, update an ADR and add a test demonstrating the expected boundary. Static validation does not replace a runtime test in Docker Desktop/WSL2.

@@ -2,9 +2,11 @@
 
 PROJECT_PROFILE ?= dev
 
-.PHONY: up up-a up-b configure down restart logs logs-a logs-b shell shell-a shell-b status update masks mask-report rtk-init docker-test node-test gh-test gh-identity gcloud-test kubectl-test ssh-test kiro-login kiro-login-a kiro-login-b access-test token token-a token-b backup project-up project-down
+.PHONY: up up-a up-b configure down restart logs logs-a logs-b shell shell-a shell-b status update masks mask-report rtk-init docker-test node-test gh-test gh-identity gcloud-test aws-init aws-configure aws-sso-login aws-test kubectl-test ssh-test kiro-login kiro-login-a kiro-login-b access-test token token-a token-b backup project-up project-down
 
 INSTANCE ?= kiro-a
+AWS_PROFILE ?=
+AWS_PROFILE_ARG = $(if $(AWS_PROFILE),--profile $(AWS_PROFILE),)
 
 up: masks
 	docker compose up -d --build --force-recreate kiro-a-config kiro-b-config kiro-a kiro-b
@@ -88,6 +90,32 @@ gcloud-test:
 	docker compose exec $(INSTANCE) gcloud --version
 	docker compose exec $(INSTANCE) gcloud auth list
 	docker compose exec $(INSTANCE) gcloud config list
+
+# Create the local non-secret AWS CLI config from the tracked template. The
+# generated file and any credentials/caches under cloud-providers/aws/.aws are
+# ignored; runtime secrets live in each instance home volume instead.
+aws-init:
+	@set -eu; \
+	aws_dir="cloud-providers/aws/.aws"; \
+	mkdir -p "$$aws_dir"; \
+	if [ ! -f "$$aws_dir/config" ]; then \
+		cp "$$aws_dir/config.example" "$$aws_dir/config"; \
+		echo "Created $$aws_dir/config from config.example"; \
+	else \
+		echo "Using existing $$aws_dir/config"; \
+	fi; \
+	echo "Runtime credentials are stored per instance in /home/kirocrew/.aws/credentials"
+
+aws-configure: aws-init
+	docker compose exec -it $(INSTANCE) aws configure $(AWS_PROFILE_ARG)
+
+aws-sso-login: aws-init
+	docker compose exec -it $(INSTANCE) aws sso login $(AWS_PROFILE_ARG)
+
+aws-test: aws-init
+	docker compose exec $(INSTANCE) aws --version
+	docker compose exec $(INSTANCE) aws configure list $(AWS_PROFILE_ARG)
+	docker compose exec $(INSTANCE) aws sts get-caller-identity $(AWS_PROFILE_ARG)
 
 kubectl-test:
 	docker compose exec $(INSTANCE) kubectl version --client
