@@ -109,6 +109,18 @@ make aws-test INSTANCE=kiro-a
 make aws-test INSTANCE=kiro-b AWS_PROFILE=example-readonly
 ```
 
+## Troubleshooting
+
+### `Permission denied` while writing `/opt/cloud-providers/aws/.aws/config`
+
+Docker Desktop can create bind-mounted files as root-owned when `aws-init` itself runs inside the Dockerized Make container. Rerun the initializer after pulling this change:
+
+```bash
+docker compose --profile tools run --rm make aws-init
+```
+
+The initializer preserves the existing config content and normalizes it so the runtime user can write it. This is another reason the shared config file must never contain secrets.
+
 ## Important security notes
 
 - `cloud-providers/aws/.aws/credentials.example` is a format reference only; it is not used at runtime.

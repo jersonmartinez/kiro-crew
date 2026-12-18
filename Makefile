@@ -93,17 +93,23 @@ gcloud-test:
 
 # Create the local non-secret AWS CLI config from the tracked template. The
 # generated file and any credentials/caches under cloud-providers/aws/.aws are
-# ignored; runtime secrets live in each instance home volume instead.
+# ignored; runtime secrets live in each instance home volume instead. Docker
+# Desktop bind mounts can make a root-created file unwritable to the runtime
+# user, so keep this non-secret file writable when initialized through Docker.
 aws-init:
 	@set -eu; \
 	aws_dir="cloud-providers/aws/.aws"; \
 	mkdir -p "$$aws_dir"; \
 	if [ ! -f "$$aws_dir/config" ]; then \
-		cp "$$aws_dir/config.example" "$$aws_dir/config"; \
+		(umask 000; cp "$$aws_dir/config.example" "$$aws_dir/config"); \
 		echo "Created $$aws_dir/config from config.example"; \
 	else \
+		tmp="$$aws_dir/.config.normalize"; \
+		(umask 000; cp "$$aws_dir/config" "$$tmp"); \
+		mv -f "$$tmp" "$$aws_dir/config"; \
 		echo "Using existing $$aws_dir/config"; \
 	fi; \
+	chmod 666 "$$aws_dir/config" 2>/dev/null || true; \
 	echo "Runtime credentials are stored per instance in /home/kirocrew/.aws/credentials"
 
 aws-configure: aws-init
