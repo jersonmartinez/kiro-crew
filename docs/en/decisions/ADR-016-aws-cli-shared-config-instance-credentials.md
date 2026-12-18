@@ -49,3 +49,4 @@ Rejected: this is safe for secrets but loses the requested repository structure 
 - Anyone able to run commands or prompts in an instance can use that instance's AWS credentials; IAM must remain least-privilege.
 - When `KIROCREW_SANDBOX_MIN_LEVEL=strict` is enabled, agent subprocesses cannot read `/home/kirocrew/.aws`. That credential-hiding behavior intentionally takes precedence over AWS access from agent shells.
 - Real credentials, SSO caches, and generated config files remain outside Git and Docker build contexts; only `*.example` templates are tracked.
+- Docker Desktop bind-mount permission behavior may require the shared config file to be writable by the container user even when it was created by a root-owned helper container. This is acceptable only because that file is explicitly non-secret; it reinforces the rule that access keys and tokens must never be stored there.

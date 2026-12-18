@@ -105,6 +105,8 @@ grep -E '^\.PHONY:.*[[:space:]]aws-configure([[:space:]]|$)' Makefile >/dev/null
 grep -E '^\.PHONY:.*[[:space:]]aws-sso-login([[:space:]]|$)' Makefile >/dev/null
 grep -E '^\.PHONY:.*[[:space:]]aws-test([[:space:]]|$)' Makefile >/dev/null
 make -n aws-init | grep -F -- 'config.example' >/dev/null
+make -n aws-init | grep -F -- 'umask 000' >/dev/null
+make -n aws-init | grep -F -- 'chmod 666' >/dev/null
 make -n aws-configure | grep -F -- 'aws configure' >/dev/null
 make -n aws-sso-login | grep -F -- 'aws sso login' >/dev/null
 make -n aws-test | grep -F -- 'aws sts get-caller-identity' >/dev/null
